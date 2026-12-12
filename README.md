@@ -35,6 +35,7 @@ Built so far:
 - A landing page at `/` says what it does, shows a filled-in sample work order and has one "Try the demo" button. Only `/` is in search; demo screens are `noindex`. A link to it shows a preview card drawn by the app (`app/opengraph-image.tsx`). The demo banner has "Leave the demo" and "Built by TEKGUYZ". The Call Notes and the Dashboard end with "Want this answering for your shop? Talk to TEKGUYZ".
 - A Visitor presses "Try the demo" (a cookie, no sign-in). Then "Call now" talks to Luna through the browser microphone. Words and tags fill in live. A call stops at 3 minutes. Limits are 1 Test Call per Visitor a day, 2 per IP address a day, 5 per site a day, and 30 a month. At a limit, with a blocked microphone, or when the call cannot connect, the Sample Call is offered.
 - Turns a call's events (lines, captured details, a booking, the end) into the live call view and the Call Notes. This is the Call Story, in `lib/call-story.ts`.
+- Before a Test Call, the Visitor can type a business name and trade ("Hear Luna answer as your business"). Luna then greets and answers as that business, using only those two words plus her script. Each value is checked on the server; an empty or refused one means she answers as Mangrove Air ([ADR 0005](docs/adr/0005-answer-as-the-visitors-business.md)).
 - Plays a Sample Call on a plain screen at `/demo`: lines and detail tags appear in time, then the Call Notes show a summary, the details, the booked time and a preview of the confirmation text. The Visitor can pause, resume or stop it. It plays with sound: one real call to Luna made by an AI actor, and the words and tags follow the sound's own clock. One line says so: "A real call to Luna. The caller is an AI actor."
 - The Dashboard shows the Owner's side: three totals and recent calls, sample calls mixed with the Visitor's own.
 - After a Test Call, the Call Notes are saved for the Visitor and the screen fills in from the saved copy. Each entry is deleted after 7 days. The Vapi webhook (`app/api/vapi/webhook`) refuses any request without Vapi's secret.
@@ -48,7 +49,7 @@ Built so far:
 - No sign-in and no accounts ([ADR 0002](docs/adr/0002-demo-only-no-sign-in.md)).
 - Never keeps a Visitor's voice. Only words. This app deletes its copy after 7 days; Vapi keeps its own call logs under its own retention ([ADR 0004](docs/adr/0004-no-audio-kept.md)).
 - Never sends a text or email. The confirmation text is a preview.
-- Never uses a real business. The Sample Business is made up.
+- Never uses a real business on its own. The Sample Business is made up. A Visitor may type their own business name and trade for their Test Call; Luna uses only those two words.
 - The browser never holds a Vapi key. The server makes each call with a 60-second token that only works for Luna.
 
 ## Stack

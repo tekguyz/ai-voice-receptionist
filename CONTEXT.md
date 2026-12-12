@@ -15,6 +15,12 @@ The made-up business the Receptionist answers for. It is in a niche TEKGUYZ
 sells to. It is never a real business.
 _Avoid_: Client, company, tenant
 
+**Visitor Business**:
+A business name and trade the Visitor types before a Test Call, so the
+Receptionist answers as it. Optional; when empty or refused, the Receptionist
+answers as the Sample Business (ADR 0005).
+_Avoid_: Custom business, tenant
+
 **Receptionist**:
 The AI voice agent that answers calls for the Sample Business.
 _Avoid_: Assistant, bot, agent, Sarah, Viora

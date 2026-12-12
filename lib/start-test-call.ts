@@ -8,6 +8,22 @@ import type { CallGate } from "@/lib/call-gate";
 import { openTimes } from "@/lib/open-times";
 import type { CreateWebCall } from "@/lib/vapi-web-call";
 import { visitorIdFrom } from "@/lib/visitor";
+import { visitorBusiness } from "@/lib/visitor-business";
+
+// The form sends two short labels; anything bigger is not read.
+const MAX_BODY_CHARS = 1_000;
+
+/** The business the Visitor typed, checked. No body, a bad body or a refused value: the Sample Business. */
+async function businessFrom(request: Request) {
+  try {
+    const text = await request.text();
+    if (!text || text.length > MAX_BODY_CHARS) return visitorBusiness(null);
+    const body = JSON.parse(text) as { businessName?: unknown; trade?: unknown } | null;
+    return visitorBusiness({ name: body?.businessName, trade: body?.trade });
+  } catch {
+    return visitorBusiness(null);
+  }
+}
 
 export type StartTestCallDeps = {
   gate: CallGate;
@@ -43,7 +59,8 @@ export async function startTestCall(request: Request, deps: StartTestCallDeps): 
 
   try {
     const times = (deps.offerTimes ?? openTimes)(now);
-    const { webCallUrl, callId } = await deps.createWebCall({ visitorId, openTimes: times });
+    const { name, trade } = await businessFrom(request);
+    const { webCallUrl, callId } = await deps.createWebCall({ visitorId, openTimes: times, business: { name, trade } });
     // The browser needs the two times only to show a booking that the server will accept.
     return answer(200, { webCallUrl, callId, openTimes: times });
   } catch (error) {
