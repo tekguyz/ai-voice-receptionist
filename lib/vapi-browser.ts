@@ -20,7 +20,10 @@ export const preloadVapi = onceLoader(() => import("@vapi-ai/web"));
 
 const FAILURE_BY_STATUS: Record<number, StartFailure> = { 429: "limit", 502: "connect-failed" };
 
-export function browserVapiSourceDeps(): VapiSourceDeps {
+/** What the Visitor typed for Luna to answer as. The server checks it again (lib/visitor-business.ts). */
+export type TypedBusiness = { businessName: string; trade: string };
+
+export function browserVapiSourceDeps(typedBusiness: () => TypedBusiness = () => ({ businessName: "", trade: "" })): VapiSourceDeps {
   return {
     async requestMicrophone() {
       try {
@@ -33,7 +36,11 @@ export function browserVapiSourceDeps(): VapiSourceDeps {
     },
     async startTestCall(): Promise<StartResult> {
       try {
-        const response = await fetch("/api/test-call", { method: "POST" });
+        const response = await fetch("/api/test-call", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(typedBusiness()),
+        });
         if (!response.ok) return { ok: false, failure: FAILURE_BY_STATUS[response.status] ?? "unavailable" };
         const { webCallUrl, callId, openTimes } = await response.json();
         const offered = Array.isArray(openTimes) ? openTimes.filter((time): time is string => typeof time === "string") : [];

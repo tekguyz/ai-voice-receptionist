@@ -31,7 +31,8 @@ import { fetchSavedNotes, watchSavedNotes } from "@/lib/saved-notes";
 import { SAMPLE_BUSINESS, TEST_CALL_TICKET } from "@/lib/sample-business";
 import { ticketNumberFor } from "@/lib/ticket-number";
 import { SITE_NAME } from "@/lib/site";
-import { browserVapiSourceDeps, preloadVapi } from "@/lib/vapi-browser";
+import { browserVapiSourceDeps, preloadVapi, type TypedBusiness } from "@/lib/vapi-browser";
+import { BUSINESS_NAME_MAX, TRADE_MAX, businessProblem, visitorBusiness } from "@/lib/visitor-business";
 import { createVapiSource } from "@/lib/vapi-source";
 
 const FAILURE_NOTICES: Record<StartFailure, string> = {
@@ -58,7 +59,13 @@ type Phase =
 type Saved = { kind: "waiting" } | { kind: "ready"; notes: CallNotes } | { kind: "late" };
 
 export function CallScreen() {
-  const [testCall] = useState<CallSource>(() => createVapiSource(browserVapiSourceDeps()));
+  // What the Visitor typed for Luna to answer as. The Test Call reads it when it starts.
+  const [typed, setTyped] = useState<TypedBusiness>({ businessName: "", trade: "" });
+  const typedNow = useRef(typed);
+  useEffect(() => {
+    typedNow.current = typed;
+  }, [typed]);
+  const [testCall] = useState<CallSource>(() => createVapiSource(browserVapiSourceDeps(() => typedNow.current)));
   const [sampleCall] = useState<SampleCallSource>(() => createSampleCallPlayer());
   const [phase, setPhase] = useState<Phase>({ kind: "ready" });
   const [events, setEvents] = useState<CallEvent[]>([]);
@@ -213,6 +220,8 @@ export function CallScreen() {
   // The tab says which screen this is: the page's own title says "Test Call".
   // A Test Call prints its own ticket number once the server gives it an ID.
   const ticket = mode === "test" && callId ? ticketNumberFor(callId) : TEST_CALL_TICKET;
+  // A Test Call's header names the business Luna answers as; the Sample Call is always the demo shop.
+  const headerBusiness = mode === "test" ? visitorBusiness({ name: typed.businessName, trade: typed.trade }) : undefined;
   const tabTitle = notes ? "Call Notes" : mode === "sample" ? "Sample Call" : "Test Call";
   useEffect(() => {
     document.title = `${tabTitle} · ${SITE_NAME}`;
@@ -246,6 +255,7 @@ export function CallScreen() {
               }}
             >
               <TopSheet
+                business={headerBusiness}
                 ticket={ticket}
                 view={view}
                 status={
@@ -269,6 +279,7 @@ export function CallScreen() {
       status = <p className={WAITING_LINE}>Your receptionist is standing by</p>;
       controls = (
         <>
+          <YourBusiness typed={typed} onChange={setTyped} />
           <StampButton onClick={() => begin("test")} icon={<PhoneIcon />} autoFocus={phase.focus === "test"}>
             Call now
           </StampButton>
@@ -344,8 +355,87 @@ export function CallScreen() {
 
   return (
     <Page announcement={announcement}>
-      <TopSheet ticket={ticket} view={view} status={status} controls={controls} />
+      <TopSheet ticket={ticket} view={view} status={status} controls={controls} business={headerBusiness} />
     </Page>
+  );
+}
+
+const BUSINESS_INPUT =
+  "mt-1 block min-h-11 w-full border-0 border-b border-form-rule bg-transparent px-0 text-lg text-print";
+
+const PROBLEM_NOTES = {
+  empty: "Fill in both to hear your name.",
+  name: "Luna can’t use that business name. Try it without long numbers, prices or symbols.",
+  trade: "Luna can’t use that trade. Try a word or two, like “roofing”.",
+} as const;
+
+/**
+ * Optional, folded to one line so "Call now" stays in thumb reach: a business
+ * name and trade for Luna to answer as (issue #40). The note says what she
+ * will say, from the same check the server runs.
+ */
+function YourBusiness({ typed, onChange }: { typed: TypedBusiness; onChange: (next: TypedBusiness) => void }) {
+  const nameId = useId();
+  const tradeId = useId();
+  const noteId = useId();
+  const input = { name: typed.businessName, trade: typed.trade };
+  const business = visitorBusiness(input);
+  const problem = businessProblem(input);
+  const typedSomething = typed.businessName.trim() !== "" || typed.trade.trim() !== "";
+  const luna = SAMPLE_BUSINESS.receptionistName;
+  return (
+    <details className="group mb-5 border-b border-form-rule md:border-t" open={typedSomething || undefined}>
+      <summary className={`${SECTION_LABEL} flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 hover:text-form-deep [&::-webkit-details-marker]:hidden`}>
+        Hear {luna} answer as your business
+        <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none">
+          <path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="square" />
+        </svg>
+      </summary>
+      <div className="pb-4">
+        <div className="mt-1 grid gap-4 sm:grid-cols-[3fr_2fr]">
+          <div>
+            <label htmlFor={nameId} className={SECTION_LABEL}>
+              Business name
+            </label>
+            <input
+              id={nameId}
+              name="businessName"
+              spellCheck={false}
+              className={BUSINESS_INPUT}
+              value={typed.businessName}
+              onChange={(e) => onChange({ ...typed, businessName: e.target.value })}
+              maxLength={BUSINESS_NAME_MAX}
+              autoComplete="organization"
+              aria-describedby={noteId}
+              aria-invalid={problem === "name" || undefined}
+            />
+          </div>
+          <div>
+            <label htmlFor={tradeId} className={SECTION_LABEL}>
+              Trade
+            </label>
+            <input
+              id={tradeId}
+              name="trade"
+              className={BUSINESS_INPUT}
+              value={typed.trade}
+              onChange={(e) => onChange({ ...typed, trade: e.target.value })}
+              maxLength={TRADE_MAX}
+              autoComplete="off"
+              aria-describedby={noteId}
+              aria-invalid={problem === "trade" || undefined}
+            />
+          </div>
+        </div>
+        <p id={noteId} aria-live="polite" className="mt-3 text-sm text-print-muted">
+          {business.custom
+            ? `${luna} will answer: “Thanks for calling ${business.name}.” Still a demo: nothing is booked and no one is called.`
+            : typedSomething && problem
+              ? `${PROBLEM_NOTES[problem]} Until then she answers as ${business.name}.`
+              : `For example “Joe’s Plumbing” and “plumbing”. Leave it empty and she answers as ${business.name}, our made-up shop.`}
+        </p>
+      </div>
+    </details>
   );
 }
 
@@ -368,7 +458,19 @@ function Page({ children, announcement, closing = false }: { children: ReactNode
  * From md the job details sit beside it on their own sheet, and the two are
  * centred together; from lg the gap between them widens.
  */
-function TopSheet({ ticket, view, status, controls }: { ticket: string; view: CallView; status: ReactNode; controls?: ReactNode }) {
+function TopSheet({
+  ticket,
+  view,
+  status,
+  controls,
+  business,
+}: {
+  ticket: string;
+  view: CallView;
+  status: ReactNode;
+  controls?: ReactNode;
+  business?: { name: string; trade: string };
+}) {
   const talkId = useId();
   const talk = useRef<HTMLElement>(null);
   // Only the live sheet has controls; the lifting copy has none.
@@ -386,7 +488,7 @@ function TopSheet({ ticket, view, status, controls }: { ticket: string; view: Ca
       className="mx-auto grid max-w-[420px] [filter:drop-shadow(0_2px_2px_rgb(90_74_30/0.16))_drop-shadow(0_14px_24px_rgb(90_74_30/0.22))] [grid-template-areas:'head''status''fields''controls''talk'] md:max-w-none md:grid-cols-[minmax(0,420px)_minmax(0,22rem)] md:justify-center md:gap-x-8 md:[grid-template-areas:'head_fields''status_fields''controls_fields''talk_fields'] lg:gap-x-12"
     >
       <div className="bg-sheet [grid-area:head]">
-        <TicketHeader number={ticket} />
+        <TicketHeader number={ticket} business={business} />
       </div>
 
       <div className="-mt-px bg-sheet px-5 pt-4 [grid-area:status]">{status}</div>

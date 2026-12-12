@@ -72,7 +72,16 @@ export function DemoClosing() {
  * The printed head of the work order: title, ticket number and business.
  * `as="p"` where the page has its own h1 (the landing page's sample).
  */
-export function TicketHeader({ number, as: Title = "h1" }: { number: string; as?: "h1" | "p" }) {
+export function TicketHeader({
+  number,
+  as: Title = "h1",
+  business,
+}: {
+  number: string;
+  as?: "h1" | "p";
+  /** The business a Test Call answers as (lib/visitor-business.ts). Default: the Sample Business. */
+  business?: { name: string; trade: string };
+}) {
   return (
     <header className="text-form">
       <div className="flex items-end justify-between gap-3 bg-form px-5 pt-3 pb-2.5 text-sheet">
@@ -82,18 +91,18 @@ export function TicketHeader({ number, as: Title = "h1" }: { number: string; as?
         </p>
       </div>
       <p className="border-b-2 border-form px-5 py-1.5 font-form text-[0.9375rem] font-semibold tracking-wide uppercase">
-        <BusinessLine />
+        <BusinessLine business={business} />
       </p>
     </header>
   );
 }
 
-/** The Sample Business's mark and name, printed under every header. */
-export function BusinessLine() {
+/** The business's mark and name, printed under every header: the Sample Business unless a Test Call answers as the Visitor's. */
+export function BusinessLine({ business = SAMPLE_BUSINESS }: { business?: { name: string; trade: string } } = {}) {
   return (
     <span translate="no" className="inline-flex items-center gap-2">
       <BusinessMark className="size-5 shrink-0" />
-      {SAMPLE_BUSINESS.name} · {SAMPLE_BUSINESS.trade} · {SAMPLE_BUSINESS.area}
+      {business.name} · {business.trade} · {SAMPLE_BUSINESS.area}
     </span>
   );
 }

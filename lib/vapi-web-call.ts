@@ -4,9 +4,15 @@
 import "server-only";
 
 import { createHmac } from "node:crypto";
+import { variablesFor } from "@/lib/visitor-business";
 
 export type WebCall = { webCallUrl: string; callId: string };
-export type CreateWebCall = (input: { visitorId: string; openTimes: [string, string] }) => Promise<WebCall>;
+export type CreateWebCall = (input: {
+  visitorId: string;
+  openTimes: [string, string];
+  /** Who Luna answers as, already checked (lib/visitor-business.ts). Left out: Luna's own default, the Sample Business. */
+  business?: { name: string; trade: string };
+}) => Promise<WebCall>;
 
 const base64url = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
 
@@ -70,7 +76,7 @@ export function vapiWebCallCreator({
   /** A clock in milliseconds. */
   now?: () => number;
 }): CreateWebCall {
-  return async ({ visitorId, openTimes: [openTime1, openTime2] }) => {
+  return async ({ visitorId, openTimes: [openTime1, openTime2], business }) => {
     const response = await fetchImpl("https://api.vapi.ai/call/web", {
       method: "POST",
       headers: { Authorization: `Bearer ${signWebCallToken({ privateKey, orgId, assistantId, nowMs: now() })}`, "Content-Type": "application/json" },
@@ -78,7 +84,7 @@ export function vapiWebCallCreator({
         assistantId,
         assistantOverrides: {
           metadata: { visitorId },
-          variableValues: { openTime1, openTime2 },
+          variableValues: { openTime1, openTime2, ...(business ? variablesFor(business) : {}) },
           ...(webhook ? { server: { url: webhook.url, headers: webhookHeaders(webhook) } } : {}),
           ...(record ? { artifactPlan: { recordingEnabled: true, recordingFormat: "mp3", videoRecordingEnabled: false } } : {}),
         },
