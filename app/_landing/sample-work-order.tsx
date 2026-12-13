@@ -11,7 +11,7 @@ export function SampleWorkOrder() {
   return (
     <figure className="mx-auto w-full max-w-[420px]">
       <figcaption className={`${SECTION_LABEL} mb-2`}>A sample call</figcaption>
-      <div className="bg-sheet [filter:drop-shadow(0_2px_2px_rgb(90_74_30/0.16))_drop-shadow(0_14px_24px_rgb(90_74_30/0.22))]">
+      <div className="bg-sheet transform-gpu [filter:drop-shadow(0_2px_2px_rgb(90_74_30/0.16))_drop-shadow(0_14px_24px_rgb(90_74_30/0.22))]">
         <TicketHeader number={TEST_CALL_TICKET} as="p" />
         <dl className="grid gap-1.5 px-5 pt-4 pb-5">
           {DETAIL_FIELDS.map((field) => (
