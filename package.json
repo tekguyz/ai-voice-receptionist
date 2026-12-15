@@ -19,7 +19,7 @@
     "@daily-co/daily-js": "^0.87.0",
     "@upstash/redis": "^1.39.0",
     "@vapi-ai/web": "^2.7.1",
-    "next": "16.3.8",
+    "next": "16.5.2",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "server-only": "^0.0.1"
