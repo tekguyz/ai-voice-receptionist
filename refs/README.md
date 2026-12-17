@@ -2,7 +2,7 @@
 
 Read this first in the `/grill-with-docs`. Saved 2026-10-03. Not a decision.
 Context: tekguyz/tekguyz-one #7 and #17. Full background and open questions:
-`C:/Projects/tekguyz-one/docs/voice-demo-design-refs.md`.
+`~/Projects/tekguyz-one/docs/voice-demo-design-refs.md`.
 
 **Founder's verdict:** likes the layout and ideas of all of these. **Does not
 want the purple.** The colors come from the "pick the look" ticket, not from
